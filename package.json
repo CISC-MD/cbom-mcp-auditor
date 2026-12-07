@@ -1,0 +1,53 @@
+{
+  "name": "@cisc-md/cbom-mcp-auditor",
+  "version": "0.1.0",
+  "description": "CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) generator and Post-Quantum Cryptography (PQC) / Crypto-Agility auditor for Model Context Protocol (MCP) servers and N2N envelopes.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "homepage": "https://n2n.md/pqc",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CISC-MD/cbom-mcp-auditor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CISC-MD/cbom-mcp-auditor/issues"
+  },
+  "keywords": [
+    "cbom",
+    "cyclonedx",
+    "post-quantum-cryptography",
+    "pqc",
+    "crypto-agility",
+    "mcp",
+    "model-context-protocol",
+    "ml-kem-768",
+    "ml-dsa-65",
+    "nis2",
+    "sbom"
+  ],
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "bin": {
+    "cbom-mcp": "dist/src/cli.js"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "LICENSE",
+    "README.md",
+    "ROADMAP.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "scan": "npm run build && node dist/src/cli.js",
+    "test": "npm run build && node --test dist/tests/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3"
+  }
+}
