@@ -2,6 +2,7 @@
 
 **CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) Generator & Post-Quantum Cryptography (PQC) / Crypto-Agility Auditor for Model Context Protocol (MCP) Servers and N2N Envelopes.**
 
+[![CI](https://github.com/CISC-MD/cbom-mcp-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/CISC-MD/cbom-mcp-auditor/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![CycloneDX](https://img.shields.io/badge/CycloneDX-v1.6%20CBOM-informational.svg)](examples/sample-mcp-cbom.cdx.json)
 [![PQC](https://img.shields.io/badge/PQC-ML--KEM--768%20%7C%20ML--DSA--65-brightgreen.svg)](https://n2n.md/pqc)
