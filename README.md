@@ -1,6 +1,6 @@
 # CBOM-MCP Auditor (`@cisc-md/cbom-mcp-auditor`)
 
-CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) generator and Post-Quantum Cryptography (PQC) readiness auditor for Model Context Protocol (MCP `2024-11-05`) servers and N2N RFC-001 binary envelopes.
+CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) generator and Post-Quantum Cryptography (PQC) readiness auditor for Model Context Protocol (**MCP `2026-07-28` / `2025-11-25`**), A2A/ACP agent servers, and N2N RFC-001 binary envelopes.
 
 [![CI](https://github.com/CISC-MD/cbom-mcp-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/CISC-MD/cbom-mcp-auditor/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -19,8 +19,8 @@ CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) generator and Post-Quantum
    - Detects hybrid PQC primitives (NIST Quantum Security Level `3`): `ML-KEM-768` (FIPS 203), `ML-DSA-65` (FIPS 204), and TLS 1.3 `X25519MLKEM768`.
    - Detects RFC-001 symmetric and KDF primitives: `AES-256-GCM` (NIST Quantum Security Level `5`, `mode: "gcm"`) and `HKDF-SHA3-256` (FIPS 202, NIST Quantum Security Level `2`).
 2. **RFC-001 48-Byte Binary Envelope Inspector (`src/envelope.ts`)**
-   - Parses and validates N2N RFC-001 binary headers (`version = 0x02`, `crypto_profile_id = 0x01 | 0x02`, `flags`, `reserved = 0x00`, 16-byte `session_id`, 12-byte `nonce`, 8-byte `timestamp_ms`, 4-byte `payload_len`, 2-byte `kem_ct_len`, 2-byte `sig_len`, and 16-byte `AES-256-GCM` tag).
-   - Verifies exact wire lengths for Profile `0x02` (`kem_ct_len = 1120 B`, `sig_len = 3373 B`, full handshake overhead `4557 B`) and Profile `0x01` (`kem_ct_len = 32 B`, `sig_len = 64 B`, full handshake overhead `160 B`), plus `SESSION_TICKET` (`0x04`) and `DETACHED_SIG` (`0x01`) framing modes.
+   - Parses and validates N2N RFC-001 binary headers (`version = 0x02`, `crypto_profile_id = 0x01 | 0x02`, `flags`: `0x01` `DETACHED_SIG`, `0x02` `CBOR_PAYLOAD`, `0x04` `SESSION_TICKET`, `reserved = 0x00`, 16-byte `session_id`, 12-byte `nonce`, 8-byte `timestamp_ms`, 4-byte `payload_len` = `encrypted(canonical_payload || sig) + 16 B GCM tag`, 2-byte `kem_ct_len`, 2-byte `sig_len`, and 16-byte `AES-256-GCM` tag).
+   - Verifies Sign-then-Encrypt wire structure (`[48 B AAD Header] || [kem_ct (1120 B or 0 B)] || [AES-256-GCM(canonical_payload || 3373 B sig)] || [16 B GCM tag]`), exact wire lengths for Profile `0x02` (`kem_ct_len = 1120 B`, `sig_len = 3373 B` / `3.37 KB`, full handshake overhead `4557 B`) and Profile `0x01` (`kem_ct_len = 32 B`, `sig_len = 64 B`, full handshake overhead `160 B`), enabling offline non-repudiation auditing of paid clearing traffic (`pqc_clearing_ledger`).
    - Maps inspected envelopes directly to a CycloneDX v1.6 CBOM and readiness status (`HYBRID_PQC_READY`, `QUANTUM_VULNERABLE`, or `INVALID`).
 3. **CycloneDX v1.6 CBOM Emitter (`src/cbom.ts`)**
    - Emits `cryptographic-asset` components with OIDs, `algorithmProperties` (`primitive`, `parameterSetIdentifier`, `curve`, `mode`, `cryptoFunctions`, `classicalSecurityLevel`, `nistQuantumSecurityLevel`), file/line evidence occurrences, and dependency graphs.
@@ -41,7 +41,7 @@ CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) generator and Post-Quantum
 Reference wire format and SDKs:
 - TypeScript / Node.js SDK: `n2n-mcp-core@2.0.0-beta.1` (npm) — [CISC-MD/n2n-mcp-core](https://github.com/CISC-MD/n2n-mcp-core)
 - Python SDK: `n2n-pqc==2.0.0b1` (PyPI)
-- Live N2N Gateway (`MCP 2024-11-05`): `https://api.n2n.md` (`/v1/pqc/hello`, `/v1/pqc/rpc`, `/v1/mcp`, `/health`)
+- Live N2N PQC-Terminating Clearing Gateway (MCP `2026-07-28` / `2025-11-25`, A2A `1.0`/`0.3`, ACP `v1`): `https://api.n2n.md` (`/v1/pqc/hello`, `/v1/pqc/rpc`, `/v1/mcp`, `/v1/a2a`, `/v1/acp`, `/health`)
 - Public Portal & PQC Documentation: [https://n2n.md](https://n2n.md) | [https://n2n.md/pqc](https://n2n.md/pqc)
 
 ---
@@ -108,4 +108,4 @@ node dist/cli.js --envelope ./capture.n2n.bin --out ./envelope-cbom.cdx.json
 
 ## Governance & License
 
-Maintained by **I.P. CISC**. Licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE).
+Maintained by **Pavel Berezovschi · I.P. CISC**. Licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE).

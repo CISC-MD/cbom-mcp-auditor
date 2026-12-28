@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "CycloneDX v1.6 Cryptographic Bill of Materials (CBOM) generator and Post-Quantum Cryptography (PQC) / Crypto-Agility auditor for Model Context Protocol (MCP) servers and N2N envelopes.",
   "license": "Apache-2.0",
-  "author": "I.P. CISC",
+  "author": "Pavel Berezovschi",
   "type": "module",
   "homepage": "https://n2n.md/pqc",
   "repository": {
@@ -38,6 +38,7 @@
     "dist",
     "examples",
     "LICENSE",
+    "NOTICE",
     "README.md",
     "ROADMAP.md"
   ],
