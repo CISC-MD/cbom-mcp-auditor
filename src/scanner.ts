@@ -1,13 +1,19 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-export type CryptoCategory = 'classical-vulnerable' | 'hybrid-pqc';
+export type CryptoCategory =
+  | 'classical-vulnerable'
+  | 'hybrid-pqc'
+  | 'quantum-safe-symmetric';
 
 export type CryptoPrimitive =
   | 'pke'
   | 'signature'
   | 'key-agree'
   | 'kem'
+  | 'ae'
+  | 'kdf'
+  | 'hash'
   | 'other';
 
 export interface CryptoRule {
@@ -21,6 +27,7 @@ export interface CryptoRule {
   readonly classicalSecurityLevel: number;
   readonly parameterSetIdentifier?: string;
   readonly curve?: string;
+  readonly mode?: string;
   readonly cryptoFunctions: readonly string[];
   readonly remediation: string;
   readonly pattern: RegExp;
@@ -37,6 +44,7 @@ export interface CryptoFinding {
   readonly classicalSecurityLevel: number;
   readonly parameterSetIdentifier?: string;
   readonly curve?: string;
+  readonly mode?: string;
   readonly cryptoFunctions: readonly string[];
   readonly remediation: string;
   readonly file: string;
@@ -48,6 +56,7 @@ export type PqcReadinessStatus =
   | 'HYBRID_PQC_READY'
   | 'TRANSITIONING'
   | 'QUANTUM_VULNERABLE'
+  | 'SYMMETRIC_ONLY'
   | 'NO_CRYPTO_DETECTED';
 
 export interface ScanSummary {
@@ -56,6 +65,7 @@ export interface ScanSummary {
   readonly totalFindings: number;
   readonly classicalFindings: number;
   readonly hybridPqcFindings: number;
+  readonly quantumSafeSymmetricFindings: number;
   readonly uniqueAlgorithms: readonly string[];
   readonly readinessStatus: PqcReadinessStatus;
 }
@@ -77,7 +87,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 112,
     parameterSetIdentifier: '2048',
     cryptoFunctions: ['keygen', 'sign', 'verify', 'encrypt', 'decrypt'],
-    remediation: 'Migrate to hybrid Ed25519 + ML-DSA-65 signatures and X25519 + ML-KEM-768 key agreement',
+    remediation:
+      'Migrate to RFC-001 Profile 0x02 hybrid Ed25519+ML-DSA-65 signatures and X25519+ML-KEM-768 key encapsulation',
     pattern: /\b(?:RSA(?:[-_ ]?(?:1024|2048|3072|4096))?|RS256|RS384|RS512)\b/i
   },
   {
@@ -90,7 +101,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     nistQuantumSecurityLevel: 0,
     classicalSecurityLevel: 112,
     cryptoFunctions: ['sign', 'verify', 'encrypt', 'decrypt'],
-    remediation: 'Replace PKCS#1 RSA padding/keys with hybrid Post-Quantum Cryptography (PQC) envelopes',
+    remediation:
+      'Replace PKCS#1 RSA padding/keys with RFC-001 Profile 0x02 hybrid PQC envelopes (AES-256-GCM + Ed25519+ML-DSA-65)',
     pattern: /\bPKCS#?1\b/i
   },
   {
@@ -104,7 +116,7 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 128,
     curve: 'secp256r1',
     cryptoFunctions: ['sign', 'verify'],
-    remediation: 'Adopt hybrid Ed25519 + ML-DSA-65 digital signatures',
+    remediation: 'Adopt hybrid Ed25519+ML-DSA-65 digital signatures (RFC-001 Profile 0x02)',
     pattern: /\b(?:ECDSA|ES256|ES384|ES512)\b/i
   },
   {
@@ -117,7 +129,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     nistQuantumSecurityLevel: 0,
     classicalSecurityLevel: 128,
     cryptoFunctions: ['keyderive'],
-    remediation: 'Upgrade classical ECDH key agreement to hybrid X25519 + ML-KEM-768 (X25519MLKEM768)',
+    remediation:
+      'Upgrade classical ECDH key agreement to hybrid X25519+ML-KEM-768 (RFC-001 Profile 0x02 / X25519MLKEM768)',
     pattern: /\b(?:ECDH|createECDH)\b/i
   },
   {
@@ -131,7 +144,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 128,
     curve: 'edwards25519',
     cryptoFunctions: ['keygen', 'sign', 'verify'],
-    remediation: 'Pair Ed25519 with ML-DSA-65 for Quantum-Resistant hybrid signatures (Ed25519 + ML-DSA-65)',
+    remediation:
+      'Pair Ed25519 with ML-DSA-65 for conjunctive hybrid signatures (Ed25519+ML-DSA-65, 3373 B)',
     pattern: /\bEd25519\b/i
   },
   {
@@ -145,7 +159,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 128,
     curve: 'curve25519',
     cryptoFunctions: ['keygen', 'keyderive'],
-    remediation: 'Pair X25519 with ML-KEM-768 for Quantum-Resistant hybrid key agreement (X25519 + ML-KEM-768)',
+    remediation:
+      'Pair X25519 with ML-KEM-768 for hybrid key encapsulation (X25519+ML-KEM-768, 1120 B ciphertext)',
     pattern: /\bX25519\b(?!MLKEM)/i
   },
   {
@@ -159,7 +174,7 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 128,
     curve: 'secp256k1',
     cryptoFunctions: ['keygen', 'sign', 'verify'],
-    remediation: 'Transition secp256k1 signing paths to Crypto-Agile hybrid Ed25519 + ML-DSA-65',
+    remediation: 'Transition secp256k1 signing paths to hybrid Ed25519+ML-DSA-65',
     pattern: /\bsecp256k1\b/i
   },
   {
@@ -172,7 +187,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     nistQuantumSecurityLevel: 0,
     classicalSecurityLevel: 128,
     cryptoFunctions: ['sign'],
-    remediation: 'Audit createSign call sites and introduce hybrid Ed25519 + ML-DSA-65 signing abstraction',
+    remediation:
+      'Audit createSign call sites and introduce hybrid Ed25519+ML-DSA-65 signing via n2n-mcp-core',
     pattern: /\bcreateSign\s*\(/
   },
   {
@@ -185,7 +201,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     nistQuantumSecurityLevel: 0,
     classicalSecurityLevel: 128,
     cryptoFunctions: ['keygen'],
-    remediation: 'Audit generateKeyPair key types and provision hybrid PQC key pairs (ML-KEM-768 / ML-DSA-65)',
+    remediation:
+      'Audit generateKeyPair key types and provision hybrid PQC key pairs (X25519+ML-KEM-768 / Ed25519+ML-DSA-65)',
     pattern: /\bgenerateKeyPair(?:Sync)?\s*\(/
   },
   {
@@ -199,7 +216,8 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 192,
     parameterSetIdentifier: '768',
     cryptoFunctions: ['keygen', 'encapsulate', 'decapsulate'],
-    remediation: 'Maintain NIST FIPS 203 ML-KEM-768 hybrid configuration (X25519 + ML-KEM-768)',
+    remediation:
+      'Maintain NIST FIPS 203 ML-KEM-768 hybrid configuration (X25519+ML-KEM-768, RFC-001 Profile 0x02)',
     pattern: /\bML[-_]?KEM[-_]?768\b/i
   },
   {
@@ -213,14 +231,15 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     classicalSecurityLevel: 192,
     parameterSetIdentifier: '65',
     cryptoFunctions: ['keygen', 'sign', 'verify'],
-    remediation: 'Maintain NIST FIPS 204 ML-DSA-65 hybrid configuration (Ed25519 + ML-DSA-65)',
+    remediation:
+      'Maintain NIST FIPS 204 ML-DSA-65 conjunctive hybrid configuration (Ed25519+ML-DSA-65, RFC-001 Profile 0x02)',
     pattern: /\bML[-_]?DSA[-_]?65\b/i
   },
   {
     id: 'x25519-mlkem768',
     name: 'X25519MLKEM768',
     category: 'hybrid-pqc',
-    assetType: 'protocol',
+    assetType: 'algorithm',
     primitive: 'kem',
     oid: '2.16.840.1.101.3.4.4.2',
     nistQuantumSecurityLevel: 3,
@@ -228,8 +247,40 @@ export const CRYPTO_RULES: readonly CryptoRule[] = [
     parameterSetIdentifier: '768',
     curve: 'curve25519',
     cryptoFunctions: ['keyderive', 'encapsulate', 'decapsulate'],
-    remediation: 'Verify TLS 1.3 peer negotiation enforces X25519MLKEM768 without silent classical downgrade',
+    remediation:
+      'Verify TLS 1.3 peer negotiation enforces X25519MLKEM768 without silent classical downgrade',
     pattern: /\bX25519MLKEM768\b/i
+  },
+  {
+    id: 'aes-256-gcm',
+    name: 'AES-256-GCM',
+    category: 'quantum-safe-symmetric',
+    assetType: 'algorithm',
+    primitive: 'ae',
+    oid: '2.16.840.1.101.3.4.1.46',
+    nistQuantumSecurityLevel: 5,
+    classicalSecurityLevel: 256,
+    parameterSetIdentifier: '256',
+    mode: 'gcm',
+    cryptoFunctions: ['encrypt', 'decrypt', 'tag'],
+    remediation:
+      'Maintain AES-256-GCM with unique 12-byte nonces and 48-byte RFC-001 header AAD binding',
+    pattern: /\bAES[-_]?256[-_]?GCM\b/i
+  },
+  {
+    id: 'hkdf-sha3-256',
+    name: 'HKDF-SHA3-256',
+    category: 'quantum-safe-symmetric',
+    assetType: 'algorithm',
+    primitive: 'kdf',
+    oid: '2.16.840.1.101.3.4.2.8',
+    nistQuantumSecurityLevel: 2,
+    classicalSecurityLevel: 256,
+    parameterSetIdentifier: '256',
+    cryptoFunctions: ['keyderive'],
+    remediation:
+      'Maintain FIPS 202 HKDF-SHA3-256 domain-separated KEM combiner and per-nonce session key derivation',
+    pattern: /\b(?:HKDF[-_ ]?SHA3[-_]?256|(?:hkdf|expand)\s*\(\s*sha3_256)\b/i
   }
 ];
 
@@ -237,6 +288,7 @@ const IGNORED_DIRS = new Set<string>([
   'node_modules',
   '.git',
   'dist',
+  'dist-tests',
   'build',
   'coverage',
   '.next',
@@ -330,6 +382,7 @@ export function scanContent(content: string, filePath: string): CryptoFinding[] 
             ? { parameterSetIdentifier: rule.parameterSetIdentifier }
             : {}),
           ...(rule.curve !== undefined ? { curve: rule.curve } : {}),
+          ...(rule.mode !== undefined ? { mode: rule.mode } : {}),
           cryptoFunctions: rule.cryptoFunctions,
           remediation: rule.remediation,
           file: filePath,
@@ -345,9 +398,14 @@ export function scanContent(content: string, filePath: string): CryptoFinding[] 
 
 function computeReadinessStatus(
   classicalCount: number,
-  hybridPqcCount: number
+  hybridPqcCount: number,
+  quantumSafeSymmetricCount: number
 ): PqcReadinessStatus {
-  if (classicalCount === 0 && hybridPqcCount === 0) {
+  if (
+    classicalCount === 0 &&
+    hybridPqcCount === 0 &&
+    quantumSafeSymmetricCount === 0
+  ) {
     return 'NO_CRYPTO_DETECTED';
   }
   if (hybridPqcCount > 0 && classicalCount === 0) {
@@ -356,7 +414,10 @@ function computeReadinessStatus(
   if (hybridPqcCount > 0 && classicalCount > 0) {
     return 'TRANSITIONING';
   }
-  return 'QUANTUM_VULNERABLE';
+  if (classicalCount > 0) {
+    return 'QUANTUM_VULNERABLE';
+  }
+  return 'SYMMETRIC_ONLY';
 }
 
 export function scanTarget(targetPath: string): ScanResult {
@@ -377,12 +438,15 @@ export function scanTarget(targetPath: string): ScanResult {
 
   let classicalFindings = 0;
   let hybridPqcFindings = 0;
+  let quantumSafeSymmetricFindings = 0;
   const uniqueAlgorithmSet = new Set<string>();
 
   for (const finding of allFindings) {
     uniqueAlgorithmSet.add(finding.name);
     if (finding.category === 'hybrid-pqc') {
       hybridPqcFindings += 1;
+    } else if (finding.category === 'quantum-safe-symmetric') {
+      quantumSafeSymmetricFindings += 1;
     } else {
       classicalFindings += 1;
     }
@@ -394,8 +458,13 @@ export function scanTarget(targetPath: string): ScanResult {
     totalFindings: allFindings.length,
     classicalFindings,
     hybridPqcFindings,
+    quantumSafeSymmetricFindings,
     uniqueAlgorithms: Array.from(uniqueAlgorithmSet).sort(),
-    readinessStatus: computeReadinessStatus(classicalFindings, hybridPqcFindings)
+    readinessStatus: computeReadinessStatus(
+      classicalFindings,
+      hybridPqcFindings,
+      quantumSafeSymmetricFindings
+    )
   };
 
   return {

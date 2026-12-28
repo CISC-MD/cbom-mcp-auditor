@@ -13,10 +13,14 @@
           "bom-ref": "tool-cbom-mcp-auditor-0.1.0",
           "name": "cbom-mcp-auditor",
           "version": "0.1.0",
-          "publisher": "I.P. CISC (Centrul de Inovații și Securitate Cibernetică)",
+          "publisher": "I.P. CISC",
           "externalReferences": [
             {
               "type": "website",
+              "url": "https://n2n.md"
+            },
+            {
+              "type": "documentation",
               "url": "https://n2n.md/pqc"
             },
             {
@@ -32,7 +36,7 @@
       "bom-ref": "app-sample-mcp-server",
       "name": "sample-n2n-mcp-server",
       "version": "1.0.0",
-      "description": "Reference MCP server undergoing hybrid Post-Quantum Cryptography (PQC) and Crypto-Agility migration (X25519 + ML-KEM-768, Ed25519 + ML-DSA-65)."
+      "description": "Reference MCP 2024-11-05 server migrating to N2N RFC-001 Hybrid PQC Profile 0x02 (X25519+ML-KEM-768, Ed25519+ML-DSA-65, AES-256-GCM, 48-byte binary header)."
     }
   },
   "components": [
@@ -64,7 +68,7 @@
       },
       "properties": [
         { "name": "cbom-mcp:pqc-status", "value": "quantum-vulnerable" },
-        { "name": "cbom-mcp:remediation", "value": "Migrate to hybrid Ed25519 + ML-DSA-65 signatures and X25519 + ML-KEM-768 key agreement" }
+        { "name": "cbom-mcp:remediation", "value": "Migrate to RFC-001 Profile 0x02 hybrid Ed25519+ML-DSA-65 signatures and X25519+ML-KEM-768 key encapsulation" }
       ]
     },
     {
@@ -96,14 +100,14 @@
       },
       "properties": [
         { "name": "cbom-mcp:pqc-status", "value": "quantum-vulnerable" },
-        { "name": "cbom-mcp:remediation", "value": "Adopt hybrid Ed25519 + ML-DSA-65 envelope signatures" }
+        { "name": "cbom-mcp:remediation", "value": "Adopt RFC-001 Profile 0x02 hybrid Ed25519+ML-DSA-65 envelope signatures" }
       ]
     },
     {
       "type": "cryptographic-asset",
       "bom-ref": "crypto-algo-ed25519",
       "name": "Ed25519",
-      "description": "Classical Ed25519 signature primitive used as the classical half of hybrid Ed25519 + ML-DSA-65 N2N envelopes.",
+      "description": "Classical Ed25519 signature primitive used as the classical half of hybrid Ed25519+ML-DSA-65 N2N RFC-001 envelopes.",
       "cryptoProperties": {
         "assetType": "algorithm",
         "oid": "1.3.101.112",
@@ -119,22 +123,22 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "src/envelope/n2nSigner.ts",
-            "line": 19,
-            "additionalContext": "Ed25519 classical signature component paired with ML-DSA-65"
+            "location": "src/pqc/crypto-provider.ts",
+            "line": 152,
+            "additionalContext": "Ed25519 classical signature component (64 B) paired with ML-DSA-65"
           }
         ]
       },
       "properties": [
         { "name": "cbom-mcp:pqc-status", "value": "quantum-vulnerable" },
-        { "name": "cbom-mcp:hybrid-pairing", "value": "Ed25519 + ML-DSA-65" }
+        { "name": "cbom-mcp:hybrid-pairing", "value": "Ed25519+ML-DSA-65" }
       ]
     },
     {
       "type": "cryptographic-asset",
       "bom-ref": "crypto-algo-x25519",
       "name": "X25519",
-      "description": "Classical X25519 ECDH key agreement used as the classical half of hybrid X25519 + ML-KEM-768 transport negotiation.",
+      "description": "Classical X25519 ECDH key agreement used as the classical half of hybrid X25519+ML-KEM-768 transport negotiation.",
       "cryptoProperties": {
         "assetType": "algorithm",
         "oid": "1.3.101.110",
@@ -150,22 +154,22 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "src/transport/hybridTls.ts",
-            "line": 12,
-            "additionalContext": "X25519 key share combined in X25519MLKEM768"
+            "location": "src/pqc/crypto-provider.ts",
+            "line": 134,
+            "additionalContext": "X25519 key share (32 B) combined with ML-KEM-768 in RFC-001 Profile 0x02"
           }
         ]
       },
       "properties": [
         { "name": "cbom-mcp:pqc-status", "value": "quantum-vulnerable" },
-        { "name": "cbom-mcp:hybrid-pairing", "value": "X25519 + ML-KEM-768" }
+        { "name": "cbom-mcp:hybrid-pairing", "value": "X25519+ML-KEM-768" }
       ]
     },
     {
       "type": "cryptographic-asset",
       "bom-ref": "crypto-algo-ml-kem-768",
       "name": "ML-KEM-768",
-      "description": "NIST FIPS 203 Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM-768) deployed in hybrid X25519 + ML-KEM-768 (X25519MLKEM768) TLS 1.3 transport.",
+      "description": "NIST FIPS 203 Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM-768) deployed in RFC-001 Profile 0x02 hybrid X25519+ML-KEM-768 (1120 B ciphertext) and TLS 1.3 X25519MLKEM768.",
       "cryptoProperties": {
         "assetType": "algorithm",
         "oid": "2.16.840.1.101.3.4.4.2",
@@ -181,9 +185,9 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "src/transport/hybridTls.ts",
-            "line": 16,
-            "additionalContext": "ecdhCurve: 'X25519MLKEM768:X25519' // Hybrid PQC KEM (ML-KEM-768)"
+            "location": "src/pqc/crypto-provider.ts",
+            "line": 139,
+            "additionalContext": "const ml = ml_kem768.keygen(); // RFC-001 Profile 0x02 (1216 B pk / 1120 B ct)"
           }
         ]
       },
@@ -196,7 +200,7 @@
       "type": "cryptographic-asset",
       "bom-ref": "crypto-algo-ml-dsa-65",
       "name": "ML-DSA-65",
-      "description": "NIST FIPS 204 Module-Lattice-Based Digital Signature Algorithm (ML-DSA-65) deployed in hybrid Ed25519 + ML-DSA-65 N2N MCP envelope signing.",
+      "description": "NIST FIPS 204 Module-Lattice-Based Digital Signature Algorithm (ML-DSA-65) deployed in RFC-001 Profile 0x02 conjunctive Ed25519+ML-DSA-65 attestation (1984 B public key, 3373 B signature).",
       "cryptoProperties": {
         "assetType": "algorithm",
         "oid": "2.16.840.1.101.3.4.3.18",
@@ -212,15 +216,78 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "src/envelope/n2nSigner.ts",
-            "line": 24,
-            "additionalContext": "signHybridEnvelope({ scheme: 'Ed25519+ML-DSA-65' })"
+            "location": "src/pqc/crypto-provider.ts",
+            "line": 157,
+            "additionalContext": "const ml = ml_dsa65.keygen(); // RFC-001 Profile 0x02 (1984 B pk / 3373 B sig)"
           }
         ]
       },
       "properties": [
         { "name": "cbom-mcp:pqc-status", "value": "hybrid-pqc-ready" },
         { "name": "cbom-mcp:standard", "value": "NIST FIPS 204" }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-algo-aes-256-gcm",
+      "name": "AES-256-GCM",
+      "description": "Authenticated encryption (AES-256-GCM) sealing RFC-001 binary envelopes with the 48-byte fixed header authenticated as AAD and a 16-byte authentication tag.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.46",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "256",
+          "mode": "gcm",
+          "executionEnvironment": "software-plain-ram",
+          "cryptoFunctions": ["encrypt", "decrypt", "tag"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/pqc/envelope.ts",
+            "line": 68,
+            "additionalContext": "createCipheriv('aes-256-gcm', params.aeadKey, params.nonce); cipher.setAAD(header);"
+          }
+        ]
+      },
+      "properties": [
+        { "name": "cbom-mcp:pqc-status", "value": "quantum-safe-symmetric" },
+        { "name": "cbom-mcp:standard", "value": "NIST SP 800-38D" }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-algo-hkdf-sha3-256",
+      "name": "HKDF-SHA3-256",
+      "description": "RFC 5869 HKDF instantiated with FIPS 202 SHA3-256 for domain-separated hybrid KEM combining and stateless per-nonce session-ticket key derivation.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.8",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "parameterSetIdentifier": "256",
+          "executionEnvironment": "software-plain-ram",
+          "cryptoFunctions": ["keyderive"],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/pqc/crypto-provider.ts",
+            "line": 111,
+            "additionalContext": "const okm = hkdf(sha3_256, ikm, salt, info, 96);"
+          }
+        ]
+      },
+      "properties": [
+        { "name": "cbom-mcp:pqc-status", "value": "quantum-safe-symmetric" },
+        { "name": "cbom-mcp:standard", "value": "RFC 5869 / NIST FIPS 202" }
       ]
     }
   ],
@@ -233,7 +300,9 @@
         "crypto-algo-ed25519",
         "crypto-algo-x25519",
         "crypto-algo-ml-kem-768",
-        "crypto-algo-ml-dsa-65"
+        "crypto-algo-ml-dsa-65",
+        "crypto-algo-aes-256-gcm",
+        "crypto-algo-hkdf-sha3-256"
       ]
     }
   ]

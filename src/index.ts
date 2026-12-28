@@ -12,6 +12,23 @@ export {
 } from './scanner.js';
 
 export {
+  N2N_FLAGS,
+  N2N_GCM_TAG_BYTES,
+  N2N_HEADER_BYTES,
+  N2N_PROFILE_ID,
+  N2N_RFC001_PROFILE_SPECS,
+  N2N_RFC001_VERSION,
+  formatEnvelopeSummary,
+  inspectN2nEnvelope,
+  type N2nEnvelopeDirection,
+  type N2nEnvelopeFlags,
+  type N2nEnvelopeFrameMode,
+  type N2nEnvelopeInspection,
+  type N2nProfileId,
+  type N2nProfileWireSpec
+} from './envelope.js';
+
+export {
   formatReadinessSummary,
   generateCycloneDxCbom,
   type CbomGenerationOptions,

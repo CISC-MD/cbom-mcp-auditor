@@ -26,6 +26,7 @@ export interface CycloneDxAlgorithmProperties {
   readonly primitive: string;
   readonly parameterSetIdentifier?: string;
   readonly curve?: string;
+  readonly mode?: string;
   readonly executionEnvironment: string;
   readonly cryptoFunctions: readonly string[];
   readonly classicalSecurityLevel: number;
@@ -128,7 +129,9 @@ export function generateCycloneDxCbom(
     const pqcStatus =
       primary.category === 'hybrid-pqc'
         ? 'hybrid-pqc-ready'
-        : 'quantum-vulnerable';
+        : primary.category === 'quantum-safe-symmetric'
+          ? 'quantum-safe-symmetric'
+          : 'quantum-vulnerable';
 
     const occurrences: CycloneDxOccurrence[] = findings.map((item) => ({
       location: item.file,
@@ -142,20 +145,25 @@ export function generateCycloneDxCbom(
         ? { parameterSetIdentifier: primary.parameterSetIdentifier }
         : {}),
       ...(primary.curve !== undefined ? { curve: primary.curve } : {}),
+      ...(primary.mode !== undefined ? { mode: primary.mode } : {}),
       executionEnvironment: 'software-plain-ram',
       cryptoFunctions: primary.cryptoFunctions,
       classicalSecurityLevel: primary.classicalSecurityLevel,
       nistQuantumSecurityLevel: primary.nistQuantumSecurityLevel
     };
 
+    const description =
+      primary.category === 'hybrid-pqc'
+        ? `Detected hybrid Post-Quantum Cryptography (PQC) primitive ${primary.name} (${occurrences.length} occurrence(s)).`
+        : primary.category === 'quantum-safe-symmetric'
+          ? `Detected quantum-resistant symmetric primitive ${primary.name} (${occurrences.length} occurrence(s)).`
+          : `Detected classical quantum-vulnerable primitive ${primary.name} (${occurrences.length} occurrence(s)).`;
+
     components.push({
       type: 'cryptographic-asset',
       'bom-ref': bomRef,
       name: primary.name,
-      description:
-        primary.category === 'hybrid-pqc'
-          ? `Detected hybrid Post-Quantum Cryptography (PQC) marker ${primary.name} (${occurrences.length} occurrence(s)).`
-          : `Detected classical quantum-vulnerable primitive ${primary.name} (${occurrences.length} occurrence(s)).`,
+      description,
       cryptoProperties: {
         assetType: primary.assetType,
         oid: primary.oid,
@@ -186,9 +194,10 @@ export function generateCycloneDxCbom(
             'bom-ref': 'tool-cbom-mcp-auditor-0.1.0',
             name: 'cbom-mcp-auditor',
             version: '0.1.0',
-            publisher: 'I.P. CISC — Centrul pentru Inovație și Securitate Cibernetică',
+            publisher: 'I.P. CISC',
             externalReferences: [
-              { type: 'website', url: 'https://n2n.md/pqc' },
+              { type: 'website', url: 'https://n2n.md' },
+              { type: 'documentation', url: 'https://n2n.md/pqc' },
               { type: 'vcs', url: 'https://github.com/CISC-MD/cbom-mcp-auditor' }
             ]
           }
@@ -224,6 +233,7 @@ export function formatReadinessSummary(scanResult: ScanResult): string {
     `Files scanned:        ${summary.filesScanned}`,
     `Classical vulnerable: ${summary.classicalFindings}`,
     `Hybrid PQC markers:   ${summary.hybridPqcFindings}`,
+    `Quantum-safe symm.:   ${summary.quantumSafeSymmetricFindings}`,
     `Detected primitives:  ${algorithms}`,
     `Readiness status:     ${summary.readinessStatus}`
   ].join('\n');
