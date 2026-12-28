@@ -25,10 +25,11 @@
     "nis2",
     "sbom"
   ],
-  "main": "dist/src/index.js",
-  "types": "dist/src/index.d.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "bin": {
-    "cbom-mcp": "dist/src/cli.js"
+    "cbom-mcp": "./dist/cli.js",
+    "cbom-mcp-auditor": "./dist/cli.js"
   },
   "files": [
     "dist",
@@ -41,10 +42,10 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "scan": "npm run build && node dist/src/cli.js",
-    "test": "npm run build && node --test dist/tests/*.test.js"
+    "scan": "npm run build && node dist/cli.js",
+    "test": "tsc -p tsconfig.json && node --test dist-tests/tests/*.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

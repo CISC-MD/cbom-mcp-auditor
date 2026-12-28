@@ -186,7 +186,7 @@ export function generateCycloneDxCbom(
             'bom-ref': 'tool-cbom-mcp-auditor-0.1.0',
             name: 'cbom-mcp-auditor',
             version: '0.1.0',
-            publisher: 'I.P. CISC (Centrul de Inovații și Securitate Cibernetică)',
+            publisher: 'I.P. CISC — Centrul pentru Inovație și Securitate Cibernetică',
             externalReferences: [
               { type: 'website', url: 'https://n2n.md/pqc' },
               { type: 'vcs', url: 'https://github.com/CISC-MD/cbom-mcp-auditor' }

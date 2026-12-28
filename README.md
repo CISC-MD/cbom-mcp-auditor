@@ -21,10 +21,12 @@
 ├─────────────────────────────┬───────────────────────────────────────────┤
 │ 1. Static Code & Config     │ 2. Dynamic Transport & Envelope Inspector │
 │    Scanner (MVP Active)     │    (M2 Planned)                           │
-│  - Classical primitives:    │  - TLS 1.3 hybrid key share probing       │
-│    RSA, ECDSA, ECDH,        │    (`X25519MLKEM768`)                     │
-│    Ed25519, X25519,         │  - MCP JSON-RPC / N2N envelope signature  │
-│    PKCS#1, secp256k1,       │    verification (`Ed25519 + ML-DSA-65`)   │
+│  - heuristic/pattern-based  │  - TLS 1.3 hybrid key share probing       │
+│    MVP (AST planned in M2)  │    (`X25519MLKEM768`)                     │
+│  - Classical primitives:    │  - JSON/Detached N2N envelopes            │
+│    RSA, ECDSA, ECDH,        │    (`X-N2N-Sig-*`) & open `/v1/register`  │
+│    Ed25519, X25519,         │    manifests (binary RFC-001 envelopes    │
+│    PKCS#1, secp256k1,       │    use Sign-then-Encrypt)                 │
 │    Node crypto APIs         │  - Negotiated cipher & downgrade checks   │
 │  - Hybrid PQC markers:      │                                           │
 │    ML-KEM-768, ML-DSA-65,   │                                           │
@@ -36,7 +38,7 @@
 │               CycloneDX v1.6 CBOM Generator (`src/cbom.ts`)             │
 │  - `bomFormat: "CycloneDX"`, `specVersion: "1.6"`                       │
 │  - `components[]` of type `cryptographic-asset` with `cryptoProperties` │
-│  - OIDs, primitive classes, `nistQuantumSecurityLevel` (0–5)            │
+│  - OIDs, primitive classes, `nistQuantumSecurityLevel` (0–6)            │
 │  - Evidence occurrences (file path + line numbers)                      │
 └──────────────┬──────────────────────────────────────────────────────────┘
                │
@@ -59,7 +61,7 @@
 
 ## Open-Source Ecosystem & Governance
 
-`cbom-mcp-auditor` is developed and maintained under open non-profit governance by **I.P. CISC (Centrul de Inovații și Securitate Cibernetică)** as part of the open-source PQC & Crypto-Agility ecosystem:
+`cbom-mcp-auditor` is developed and maintained under open non-profit governance by **I.P. CISC — Centrul pentru Inovație și Securitate Cibernetică** as part of the open-source PQC & Crypto-Agility ecosystem:
 
 - **Reference Hybrid PQC MCP Core:** [CISC-MD/n2n-mcp-core](https://github.com/CISC-MD/n2n-mcp-core)
 - **Public PQC Research & Architecture Portal:** [https://n2n.md/pqc](https://n2n.md/pqc)
@@ -92,10 +94,13 @@ Scan any directory or file and emit a CycloneDX v1.6 CBOM JSON document:
 npm run build
 
 # Scan a target directory and write CycloneDX v1.6 CBOM to a file
-node dist/src/cli.js --target ./examples --out ./cbom-output.cdx.json
+node dist/cli.js --target ./examples --out ./cbom-output.cdx.json
+
+# Or via npx bin
+npx cbom-mcp-auditor --target ./src
 
 # Or print CycloneDX v1.6 JSON directly to stdout (summary is printed to stderr)
-node dist/src/cli.js --target ./src
+node dist/cli.js --target ./src
 ```
 
 ### CLI Options
